@@ -1,0 +1,210 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  LOAN_OFFICER
+  BORROWER
+}
+
+enum LoanStatus {
+  PENDING
+  UNDER_REVIEW
+  APPROVED
+  REJECTED
+  ACTIVE
+  COMPLETED
+  OVERDUE
+  DEFAULTED
+}
+
+enum NotificationChannel {
+  IN_APP
+  EMAIL
+  SMS
+}
+
+enum NotificationType {
+  ANNOUNCEMENT
+  REMINDER
+  OVERDUE_WARNING
+  BULK
+}
+
+enum PaymentMethod {
+  MTN_MOBILE_MONEY
+  AIRTEL_MONEY
+  BANK_TRANSFER
+  CASH
+}
+
+enum LoanProductType {
+  EMERGENCY
+  SALARY_ADVANCE
+  SCHOOL_FEES
+  SMALL_BUSINESS
+  PERSONAL
+}
+
+model User {
+  id                  String      @id @default(cuid())
+  fullName            String
+  email               String      @unique
+  phone               String?     @unique
+  nationalId          String?     @unique
+  gender              String?
+  physicalAddress     String?
+  employmentStatus    String?
+  incomeLevel         String?
+  passwordHash        String
+  role                Role
+  avatarUrl           String?
+  isFrozen            Boolean     @default(false)
+  isPhoneVerified     Boolean     @default(false)
+  trustScore          Int         @default(50)
+  creditScore         Int         @default(50)
+  paymentReliability  Int         @default(50)
+  failedLoginAttempts Int         @default(0)
+  lastLoginAt         DateTime?
+  createdAt           DateTime    @default(now())
+  updatedAt           DateTime    @updatedAt
+  loans               Loan[]      @relation("BorrowerLoans")
+  approvedLoans       Loan[]      @relation("ApproverLoans")
+  repayments          Repayment[]
+  notifications       Notification[]
+  borrowerDocs        BorrowerDocument[]
+  auditLogs           AuditLog[]
+  activities          ActivityLog[]
+}
+
+model LoanPackage {
+  id              String          @id @default(cuid())
+  name            String
+  productType     LoanProductType
+  minAmount       Decimal
+  maxAmount       Decimal
+  interestRate    Decimal
+  durationMonths  Int
+  isActive        Boolean         @default(true)
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+  loans           Loan[]
+}
+
+model Loan {
+  id                    String           @id @default(cuid())
+  borrowerId            String
+  borrower              User             @relation("BorrowerLoans", fields: [borrowerId], references: [id])
+  approverId            String?
+  approver              User?            @relation("ApproverLoans", fields: [approverId], references: [id])
+  loanPackageId         String?
+  loanPackage           LoanPackage?     @relation(fields: [loanPackageId], references: [id])
+  productType           LoanProductType  @default(PERSONAL)
+  principal             Decimal
+  interestRate          Decimal
+  tenureMonths          Int
+  emiAmount             Decimal
+  status                LoanStatus       @default(PENDING)
+  startDate             DateTime?
+  dueDate               DateTime?
+  totalPayable          Decimal
+  totalPaid             Decimal          @default(0)
+  penaltyAccrued        Decimal          @default(0)
+  riskIndicator         String           @default("LOW")
+  officerRecommendation String?
+  mobileMoneyRef        String?
+  currency              String           @default("UGX")
+  createdAt             DateTime         @default(now())
+  updatedAt             DateTime         @updatedAt
+  repayments            Repayment[]
+  transactions          Transaction[]
+  penalties             Penalty[]
+
+  @@index([status, createdAt])
+}
+
+model Repayment {
+  id            String        @id @default(cuid())
+  loanId        String
+  loan          Loan          @relation(fields: [loanId], references: [id])
+  borrowerId    String
+  borrower      User          @relation(fields: [borrowerId], references: [id])
+  amount        Decimal
+  paymentDate   DateTime      @default(now())
+  paymentMethod PaymentMethod
+  reference     String?
+  createdAt     DateTime      @default(now())
+}
+
+model Notification {
+  id          String              @id @default(cuid())
+  userId      String
+  user        User                @relation(fields: [userId], references: [id])
+  title       String
+  message     String
+  type        NotificationType
+  channel     NotificationChannel
+  isRead      Boolean             @default(false)
+  deliveredAt DateTime?
+  scheduledFor DateTime?
+  status      String              @default("QUEUED")
+  createdAt   DateTime            @default(now())
+}
+
+model Transaction {
+  id          String   @id @default(cuid())
+  loanId      String
+  loan        Loan     @relation(fields: [loanId], references: [id])
+  amount      Decimal
+  direction   String
+  description String
+  createdAt   DateTime @default(now())
+}
+
+model BorrowerDocument {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id])
+  name       String
+  fileUrl    String
+  mimeType   String
+  verified   Boolean  @default(false)
+  createdAt  DateTime @default(now())
+}
+
+model Penalty {
+  id         String   @id @default(cuid())
+  loanId     String
+  loan       Loan     @relation(fields: [loanId], references: [id])
+  amount     Decimal
+  reason     String
+  resolved   Boolean  @default(false)
+  createdAt  DateTime @default(now())
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  action    String
+  metadata  Json?
+  ipAddress String?
+  createdAt DateTime @default(now())
+}
+
+model ActivityLog {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id])
+  activity    String
+  entityType  String?
+  entityId    String?
+  metadata    Json?
+  createdAt   DateTime @default(now())
+}
