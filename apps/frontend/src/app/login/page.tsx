@@ -11,8 +11,8 @@ const isPhone = (value: string) => /^\+?\d{9,15}$/.test(value.trim());
 
 export default function LoginPage() {
   const router = useRouter();
-  const [identifier, setIdentifier] = useState("admin@savocash.com");
-  const [password, setPassword] = useState("Password123!");
+  const [identifier, setIdentifier] = useState("");
+  const [password, setPassword] = useState("");
   const [rememberMe, setRememberMe] = useState(true);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);

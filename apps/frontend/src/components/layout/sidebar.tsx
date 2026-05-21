@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Bell, Briefcase, ChartColumnIncreasing, LayoutDashboard, LogOut, Menu, ReceiptText, Settings, Shield, Users, X } from "lucide-react";
+import { Bell, Briefcase, ChartColumnIncreasing, House, LayoutDashboard, LogOut, Menu, ReceiptText, Settings, Shield, Users, UserCircle2, X } from "lucide-react";
 import { clearSession, SessionUser } from "@/lib/session";
 
 const links = [
@@ -107,5 +107,49 @@ export function MobileStaffDrawer({ user }: { user: SessionUser | null }) {
         </button>
       </aside>
     </div>
+  );
+}
+
+export function MobileBottomNav({ user }: { user: SessionUser | null }) {
+  const pathname = usePathname();
+  const guestLinks = [
+    { href: "/", label: "Home", icon: House },
+    { href: "/welcome", label: "Welcome", icon: LayoutDashboard },
+    { href: "/login", label: "Login", icon: UserCircle2 },
+    { href: "/register", label: "Register", icon: Users },
+    { href: "/contact", label: "Contact", icon: Bell },
+  ];
+  const borrowerLinks = [
+    { href: "/dashboard", label: "Home", icon: House },
+    { href: "/loans", label: "Loans", icon: Briefcase },
+    { href: "/repayments", label: "Pay", icon: ReceiptText },
+    { href: "/notifications", label: "Alerts", icon: Bell },
+    { href: "/settings", label: "Profile", icon: UserCircle2 },
+  ];
+  const staffLinks = [
+    { href: "/dashboard", label: "Home", icon: House },
+    { href: "/loans", label: "Loans", icon: Briefcase },
+    { href: "/borrowers", label: "Borrowers", icon: Users },
+    { href: "/reports", label: "Reports", icon: ChartColumnIncreasing },
+    { href: "/settings", label: "Settings", icon: Settings },
+  ];
+
+  const links = !user ? guestLinks : user.role === "BORROWER" ? borrowerLinks : staffLinks;
+
+  return (
+    <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-[#04201b]/90 px-3 py-2 backdrop-blur md:hidden">
+      <div className="grid grid-cols-5 gap-1 text-[11px]">
+        {links.map((l) => {
+          const Icon = l.icon;
+          const active = pathname === l.href || pathname.startsWith(`${l.href}/`);
+          return (
+            <Link key={l.href} href={l.href} className={`rounded-xl px-2 py-2 text-center ${active ? "bg-emerald-500/20 text-emerald-100" : "text-slate-200"}`}>
+              <Icon className="mx-auto mb-1" size={14} />
+              {l.label}
+            </Link>
+          );
+        })}
+      </div>
+    </nav>
   );
 }

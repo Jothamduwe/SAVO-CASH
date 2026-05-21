@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { MobileStaffDrawer, Sidebar } from "@/components/layout/sidebar";
+import { MobileBottomNav, MobileStaffDrawer, Sidebar } from "@/components/layout/sidebar";
 import { api } from "@/lib/api";
 import { clearSession, getSessionUser, getToken, SessionUser } from "@/lib/session";
 import { ArrowUp } from "lucide-react";
@@ -98,10 +98,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     );
   }
 
-  if (isAuth || isPublic) return <>{children}</>;
+  if (isAuth || isPublic) return <><div className="pb-20 md:pb-0">{children}</div><MobileBottomNav user={user} /></>;
 
   if (user?.role === "BORROWER" && borrowerAppPaths.includes(pathname)) {
-    return <main className="min-h-screen">{children}</main>;
+    return <main className="min-h-screen pb-20 md:pb-0">{children}<MobileBottomNav user={user} /></main>;
   }
 
   return (
@@ -126,6 +126,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <ArrowUp size={16} />
         </button>
       ) : null}
+      <MobileBottomNav user={user} />
     </main>
   );
 }
